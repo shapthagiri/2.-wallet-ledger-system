@@ -7,6 +7,8 @@ import jakarta.persistence.Table;
 
 import java.util.UUID;
 import java.time.Instant;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Entity
 @Table(name = "app_users")
@@ -28,18 +30,23 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private UserRole role;
+
      // 2. JPA constructor
     protected User(){
 
     }
      // 3. Registration constructor
-    public User(String email, String passwordHash){
-        this.id = UUID.randomUUID();
-        this.email = email;
-        this.passwordHash = passwordHash;
-        this.createdAt = Instant.now();
-        this.updatedAt = Instant.now();
-    }
+     public User(String email, String passwordHash) {
+         this.id = UUID.randomUUID();
+         this.email = email;
+         this.passwordHash = passwordHash;
+         this.role = UserRole.USER;
+         this.createdAt = Instant.now();
+         this.updatedAt = Instant.now();
+     }
     // 4. Getters
     public UUID getId(){
         return id;
@@ -55,6 +62,9 @@ public class User {
     }
     public Instant getUpdatedAt(){
         return updatedAt;
+    }
+    public UserRole getRole() {
+        return role;
     }
     // Controlled timestamp update
     public void updateTimestamp(){

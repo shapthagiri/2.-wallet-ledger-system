@@ -1,39 +1,46 @@
+
 package com.wallet.common.exception;
 
+import com.wallet.account.WalletNotFoundException;
+import com.wallet.account.WalletStateConflictException;
 import com.wallet.common.response.ApiErrorResponse;
+import com.wallet.transaction.InsufficientBalanceException;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import com.wallet.common.exception.InvalidCredentialsException;
-import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.wallet.account.WalletNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
-@RestControllerAdvice  // makes this class a centralized exception handler for REST controllers.
-public class GlobalExceptionHandler  {
+import java.time.Instant;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
     private static final Logger log =
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
-      @ExceptionHandler(EmailAlreadyExistsException.class)
-      // maps a particular exception type to a handler method.
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
     public ResponseEntity<ApiErrorResponse> handleEmailAlreadyExistsException(
             EmailAlreadyExistsException exception,
-            HttpServletRequest request){
-          ApiErrorResponse error = new ApiErrorResponse(
-                  "EMAIL_ALREADY_EXISTS",
-                   exception.getMessage(),
-                   Instant.now(),
-                           request.getRequestURI()
-          );
-          return ResponseEntity
-                  .status(HttpStatus.CONFLICT)
-                  .body(error);
-      }
-     // if someone sends an invalid email or a password shorter than 8 characters?
-     //Spring throws MethodArgumentNotValidException
+            HttpServletRequest request) {
+
+        ApiErrorResponse error = new ApiErrorResponse(
+                "EMAIL_ALREADY_EXISTS",
+                exception.getMessage(),
+                Instant.now(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(error);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationErrors(
             MethodArgumentNotValidException exception,
@@ -75,8 +82,93 @@ public class GlobalExceptionHandler  {
                 .body(error);
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatusException(
+            ResponseStatusException exception,
+            HttpServletRequest request) {
 
-    //If an unexpected exception occurs—for example, an unhandled application error—we should return a generic 500 INTERNAL_SERVER_ERROR response.
+        ApiErrorResponse error = new ApiErrorResponse(
+                "REQUEST_ERROR",
+                exception.getReason() != null
+                        ? exception.getReason()
+                        : "Request failed",
+                Instant.now(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(exception.getStatusCode())
+                .body(error);
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ApiErrorResponse> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request) {
+
+        ApiErrorResponse error = new ApiErrorResponse(
+                "MISSING_REQUEST_HEADER",
+                "Required header is missing: " + exception.getHeaderName(),
+                Instant.now(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(error);
+    }
+
+    @ExceptionHandler(WalletStateConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleWalletStateConflict(
+            WalletStateConflictException exception,
+            HttpServletRequest request) {
+
+        ApiErrorResponse error = new ApiErrorResponse(
+                "WALLET_STATE_CONFLICT",
+                exception.getMessage(),
+                Instant.now(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(error);
+    }
+
+    @ExceptionHandler(WalletNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleWalletNotFound(
+            WalletNotFoundException exception,
+            HttpServletRequest request) {
+
+        ApiErrorResponse error = new ApiErrorResponse(
+                "WALLET_NOT_FOUND",
+                exception.getMessage(),
+                Instant.now(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(error);
+    }
+
+    @ExceptionHandler(InsufficientBalanceException.class)
+    public ResponseEntity<ApiErrorResponse> handleInsufficientBalance(
+            InsufficientBalanceException exception,
+            HttpServletRequest request) {
+
+        ApiErrorResponse error = new ApiErrorResponse(
+                "INSUFFICIENT_BALANCE",
+                exception.getMessage(),
+                Instant.now(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(error);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedException(
             Exception exception,
@@ -99,21 +191,4 @@ public class GlobalExceptionHandler  {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(error);
     }
-
-    @ExceptionHandler(WalletNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleWalletNotFound(
-            WalletNotFoundException exception,
-            HttpServletRequest request) {
-
-        ApiErrorResponse error = new ApiErrorResponse(
-                "WALLET_NOT_FOUND",
-                exception.getMessage(),
-                Instant.now(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-
-
 }

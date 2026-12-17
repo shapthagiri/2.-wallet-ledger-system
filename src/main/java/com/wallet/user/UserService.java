@@ -9,15 +9,25 @@ import com.wallet.user.dto.RegisterResponse;
 import com.wallet.common.exception.EmailAlreadyExistsException;
 import com.wallet.account.WalletAccountRepository;
 import com.wallet.account.WalletAccount;
+import com.wallet.ledger.LedgerAccount;
+import com.wallet.ledger.LedgerAccountRepository;
+import com.wallet.ledger.LedgerAccountType;
 @Service
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final WalletAccountRepository walletAccountRepository;
+    private final LedgerAccountRepository ledgerAccountRepository;
 
-    public UserService(UserRepository userRepository, WalletAccountRepository walletAccountRepository, PasswordEncoder passwordEncoder){
+    public UserService(
+            UserRepository userRepository,
+            WalletAccountRepository walletAccountRepository,
+            LedgerAccountRepository ledgerAccountRepository,
+            PasswordEncoder passwordEncoder) {
+
         this.userRepository = userRepository;
         this.walletAccountRepository = walletAccountRepository;
+        this.ledgerAccountRepository = ledgerAccountRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -39,7 +49,19 @@ public class UserService {
         User user = new User(normalizedEmail, hashedPassword);
         User savedUser = userRepository.save(user); // saves the entity
         WalletAccount walletAccount = new WalletAccount(savedUser);
-        walletAccountRepository.save(walletAccount);
+
+        WalletAccount savedWallet =
+                walletAccountRepository.save(walletAccount);
+
+        LedgerAccount ledgerAccount = new LedgerAccount(
+                "WALLET-" + savedWallet.getId(),
+                "Wallet Liability - " + savedWallet.getId(),
+                LedgerAccountType.LIABILITY,
+                savedWallet.getCurrency(),
+                savedWallet
+        );
+
+        ledgerAccountRepository.save(ledgerAccount);
         return new RegisterResponse(    // Creates a safe API response
                 savedUser.getId(),   // gets the persisted user's ID
                 savedUser.getEmail(),

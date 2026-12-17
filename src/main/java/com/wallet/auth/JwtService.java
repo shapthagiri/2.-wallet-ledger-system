@@ -28,6 +28,7 @@ public class JwtService {
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(user.getId().toString())
+                .claim("role", user.getRole().name())
                 .issuedAt(now)
                 .expiresAt(expiry)
                 .build();

@@ -20,7 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-
+import com.wallet.ledger.LedgerAccount;
+import com.wallet.ledger.LedgerAccountRepository;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
@@ -36,6 +37,9 @@ class UserServiceTest {
     @InjectMocks
     private UserService userService;
 
+    @Mock
+    private LedgerAccountRepository ledgerAccountRepository;
+
     @Test
     void shouldRegisterUserSuccessfully() {
 
@@ -47,6 +51,9 @@ class UserServiceTest {
                 .thenReturn("mock-bcrypt-hash");
 
         when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(walletAccountRepository.save(any(WalletAccount.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         RegisterRequest request = new RegisterRequest(
@@ -127,6 +134,9 @@ class UserServiceTest {
                 .thenReturn("mock-bcrypt-hash");
 
         when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(walletAccountRepository.save(any(WalletAccount.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         RegisterRequest request = new RegisterRequest(
