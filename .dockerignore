@@ -1,0 +1,17 @@
+
+.git
+.gitignore
+.run
+.env
+.env.*
+!.env.example
+
+frontend/
+target/
+.idea/
+*.iml
+
+node_modules/
+dist/
+
+README.md
